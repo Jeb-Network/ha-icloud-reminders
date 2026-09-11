@@ -1,0 +1,62 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem.
+        **Never paste your Apple Account password or a verification code here.**
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.9.1"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: iCloud Reminders version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: Where does it fail?
+      options:
+        - Adding the integration (sign-in / 6-digit code)
+        - Choosing the lists
+        - Reading reminders
+        - Adding / editing / deleting reminders
+        - Re-authentication after the session expired
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Add to `configuration.yaml`, restart, reproduce, then paste the lines mentioning
+        `icloud_reminders` or `pyicloud`:
+        ```yaml
+        logger:
+          logs:
+            custom_components.icloud_reminders: debug
+            pyicloud: debug
+        ```
+      render: text
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings → Devices & services → iCloud Reminders → ⋮ → Download diagnostics (credentials are redacted), then drag the file here.

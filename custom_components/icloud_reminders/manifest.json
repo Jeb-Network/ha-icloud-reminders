@@ -1,0 +1,13 @@
+{
+  "domain": "icloud_reminders",
+  "name": "iCloud Reminders",
+  "codeowners": ["@DrunkRain"],
+  "config_flow": true,
+  "documentation": "https://github.com/DrunkRain/ha-icloud-reminders",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/DrunkRain/ha-icloud-reminders/issues",
+  "loggers": ["pyicloud"],
+  "requirements": ["pyicloud>=2.6.5"],
+  "version": "0.1.0"
+}

@@ -1,0 +1,105 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to your Apple Account",
+        "description": "Use your Apple Account password (an app-specific password does not work for Reminders). Apple will then ask for a 6-digit code.",
+        "data": {
+          "username": "Apple Account (email)",
+          "password": "Password"
+        }
+      },
+      "verification_code": {
+        "title": "Verification code",
+        "description": "Enter the 6-digit code Apple just displayed on your iPhone, iPad or Mac for {username}.",
+        "data": {
+          "verification_code": "Verification code",
+          "request_new_code": "Send me a new code"
+        }
+      },
+      "trusted_device": {
+        "title": "Trusted device",
+        "description": "Choose where Apple should send the verification code.",
+        "data": {
+          "trusted_device": "Device"
+        }
+      },
+      "legacy_code": {
+        "title": "Verification code",
+        "data": {
+          "verification_code": "Verification code"
+        }
+      },
+      "lists": {
+        "title": "Reminders lists",
+        "description": "Each selected list becomes a to-do list in Home Assistant. Lists shared with you by someone else are not available: create the list on this account and share it.",
+        "data": {
+          "lists": "Lists"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "Apple ended the session for {username}. Leave the password empty to keep the stored one; a new 6-digit code will be requested.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Wrong email or password.",
+      "accept_terms": "Apple requires you to accept new terms: sign in once on icloud.com, then try again.",
+      "cannot_connect": "Cannot reach iCloud.",
+      "invalid_code": "Invalid or expired code.",
+      "send_code_failed": "Apple could not send a new code.",
+      "no_list": "Select at least one list.",
+      "unknown": "Unexpected error, see the logs."
+    },
+    "abort": {
+      "already_configured": "This Apple Account is already configured.",
+      "reauth_successful": "Signed in again.",
+      "reminders_unavailable": "Signed in, but Apple refuses access to Reminders. Turn on \"Access iCloud Data on the Web\" and turn off \"Advanced Data Protection\" in the iCloud settings of your iPhone, then try again.",
+      "cannot_connect": "Cannot reach iCloud.",
+      "no_lists": "This Apple Account has no Reminders list."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "iCloud Reminders options",
+        "data": {
+          "lists": "Lists",
+          "completed_days": "Show completed reminders for (days)",
+          "scan_interval": "Refresh every"
+        },
+        "data_description": {
+          "completed_days": "Older completed reminders are hidden here but stay in Apple Reminders. 0 = hide them right away.",
+          "scan_interval": "How often iCloud is checked for changes made on other devices."
+        }
+      }
+    },
+    "error": {
+      "no_list": "Select at least one list."
+    },
+    "abort": {
+      "not_loaded": "The integration is not running (sign in again first).",
+      "cannot_connect": "Cannot reach iCloud."
+    }
+  },
+  "exceptions": {
+    "auth_expired": {
+      "message": "Apple ended the iCloud session: sign in again with a new code."
+    },
+    "cannot_connect": {
+      "message": "Cannot reach iCloud: {error}"
+    },
+    "reminders_unavailable": {
+      "message": "iCloud Reminders is not available for this account."
+    },
+    "update_failed": {
+      "message": "Could not read iCloud Reminders: {error}"
+    },
+    "write_failed": {
+      "message": "iCloud refused the change ({action}): {error}"
+    }
+  }
+}

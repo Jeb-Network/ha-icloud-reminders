@@ -1,0 +1,105 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connexion à ton compte Apple",
+        "description": "Utilise le mot de passe de ton compte Apple (un mot de passe pour app ne fonctionne pas pour les Rappels). Apple demandera ensuite un code à 6 chiffres.",
+        "data": {
+          "username": "Compte Apple (e-mail)",
+          "password": "Mot de passe"
+        }
+      },
+      "verification_code": {
+        "title": "Code de validation",
+        "description": "Saisis le code à 6 chiffres qu'Apple vient d'afficher sur ton iPhone, iPad ou Mac pour {username}.",
+        "data": {
+          "verification_code": "Code de validation",
+          "request_new_code": "M'envoyer un nouveau code"
+        }
+      },
+      "trusted_device": {
+        "title": "Appareil de confiance",
+        "description": "Choisis où Apple doit envoyer le code de validation.",
+        "data": {
+          "trusted_device": "Appareil"
+        }
+      },
+      "legacy_code": {
+        "title": "Code de validation",
+        "data": {
+          "verification_code": "Code de validation"
+        }
+      },
+      "lists": {
+        "title": "Listes de Rappels",
+        "description": "Chaque liste choisie devient une liste de tâches dans Home Assistant. Les listes que quelqu'un d'autre a partagées avec toi ne sont pas accessibles : crée la liste sur ce compte, puis partage-la.",
+        "data": {
+          "lists": "Listes"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nouvelle connexion",
+        "description": "Apple a fermé la session de {username}. Laisse le mot de passe vide pour garder celui enregistré ; un nouveau code à 6 chiffres sera demandé.",
+        "data": {
+          "password": "Mot de passe"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "E-mail ou mot de passe incorrect.",
+      "accept_terms": "Apple demande d'accepter de nouvelles conditions : connecte-toi une fois sur icloud.com, puis réessaie.",
+      "cannot_connect": "Impossible de joindre iCloud.",
+      "invalid_code": "Code incorrect ou expiré.",
+      "send_code_failed": "Apple n'a pas pu envoyer de nouveau code.",
+      "no_list": "Choisis au moins une liste.",
+      "unknown": "Erreur inattendue, voir le journal."
+    },
+    "abort": {
+      "already_configured": "Ce compte Apple est déjà configuré.",
+      "reauth_successful": "Connexion rétablie.",
+      "reminders_unavailable": "Connecté, mais Apple refuse l'accès aux Rappels. Active « Accès aux données iCloud sur le web » et désactive la « Protection avancée des données » dans les réglages iCloud de ton iPhone, puis réessaie.",
+      "cannot_connect": "Impossible de joindre iCloud.",
+      "no_lists": "Ce compte Apple n'a aucune liste de Rappels."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options des Rappels iCloud",
+        "data": {
+          "lists": "Listes",
+          "completed_days": "Garder les rappels terminés pendant (jours)",
+          "scan_interval": "Actualiser toutes les"
+        },
+        "data_description": {
+          "completed_days": "Les rappels terminés plus anciens sont masqués ici mais restent dans l'app Rappels. 0 = les masquer tout de suite.",
+          "scan_interval": "Fréquence à laquelle iCloud est consulté pour les changements faits sur les autres appareils."
+        }
+      }
+    },
+    "error": {
+      "no_list": "Choisis au moins une liste."
+    },
+    "abort": {
+      "not_loaded": "L'intégration ne tourne pas (reconnecte-toi d'abord).",
+      "cannot_connect": "Impossible de joindre iCloud."
+    }
+  },
+  "exceptions": {
+    "auth_expired": {
+      "message": "Apple a fermé la session iCloud : reconnecte-toi avec un nouveau code."
+    },
+    "cannot_connect": {
+      "message": "Impossible de joindre iCloud : {error}"
+    },
+    "reminders_unavailable": {
+      "message": "Les Rappels iCloud ne sont pas accessibles pour ce compte."
+    },
+    "update_failed": {
+      "message": "Lecture des Rappels iCloud impossible : {error}"
+    },
+    "write_failed": {
+      "message": "iCloud a refusé la modification ({action}) : {error}"
+    }
+  }
+}
