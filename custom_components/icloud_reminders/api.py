@@ -16,6 +16,7 @@ from typing import Any, TypeVar
 from pyicloud import PyiCloudService
 from pyicloud.exceptions import (
     PyiCloudAPIResponseException,
+    PyiCloudConnectionException,
     PyiCloud2FARequiredException,
     PyiCloud2SARequiredException,
     PyiCloudAuthRequiredException,
@@ -33,6 +34,24 @@ _T = TypeVar("_T")
 
 # HTTP codes with which iCloud says the web session is no longer valid.
 SESSION_EXPIRED_CODES: frozenset[int | str] = frozenset({401, 421, "401", "421"})
+
+
+def is_list_local_error(err: BaseException) -> bool:
+    """True for errors that concern one list only (share revoked, list gone).
+
+    Network faults, throttling (429) and server errors (5xx) concern the whole
+    poll: they must fail it, not hide lists one by one.
+    """
+    if isinstance(err, PyiCloudConnectionException) or is_session_expired(err):
+        return False
+    code = getattr(err, "code", None)
+    try:
+        status = int(code) if code is not None else None
+    except (TypeError, ValueError):
+        status = None
+    if status is not None and (status == 429 or status >= 500):
+        return False
+    return isinstance(err, (RemindersApiError, PyiCloudAPIResponseException))
 
 
 def is_session_expired(err: BaseException) -> bool:
@@ -114,7 +133,9 @@ class RemindersClient:
         assert self.api is not None
         self.api.authenticate(force_refresh=True)
         if self.api.requires_2fa or self.api.requires_2sa:
-            raise PyiCloud2FARequiredException(self._username)
+            # Apple wants a new code. This exception takes only the Apple ID
+            # (PyiCloud2FARequiredException also needs a response object).
+            raise PyiCloud2SARequiredException(self._username)
 
     @property
     def requires_2fa(self) -> bool:
@@ -200,7 +221,7 @@ class RemindersClient:
             except AUTH_ERRORS:
                 raise
             except (RemindersApiError, PyiCloudAPIResponseException) as err:
-                if is_session_expired(err):
+                if not is_list_local_error(err):
                     raise
                 # One list failing (for example a share revoked mid-poll) must
                 # not take the other lists down: skip it for this poll only.
@@ -260,6 +281,9 @@ class RemindersClient:
             assert self.api is not None
             service = self.api.reminders
             rem = service.get(reminder_id, list_context=self._list_context(list_id))
+            if rem.deleted:
+                # Deleted on a device since the last poll (Recently Deleted).
+                raise LookupError(f"Reminder {reminder_id} was deleted")
             if title is not UNSET:
                 rem.title = title
             if description is not UNSET:

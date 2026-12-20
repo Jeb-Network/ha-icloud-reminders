@@ -139,12 +139,26 @@ class ReminderTodoList(CoordinatorEntity[RemindersCoordinator], TodoListEntity):
         completed = item.status == TodoItemStatus.COMPLETED
         if old is None or summary != (old.summary or ""):
             changes["title"] = summary
-        if old is None or item.description != old.description:
-            changes["description"] = item.description
-        if old is None or completed != (old.status == TodoItemStatus.COMPLETED):
+        status_changed = old is None or completed != (
+            old.status == TodoItemStatus.COMPLETED
+        )
+        # Assist ("mark milk as done") sends only uid, summary and status, so
+        # description and due arrive as None. Read that as "unchanged", or a
+        # voice tick would wipe the notes and due date.
+        status_only = (
+            old is not None
+            and status_changed
+            and "title" not in changes
+            and item.description is None
+            and item.due is None
+        )
+        if not status_only:
+            if old is None or item.description != old.description:
+                changes["description"] = item.description
+            if old is None or item.due != old.due:
+                changes["due"] = item.due
+        if status_changed:
             changes["completed"] = completed
-        if old is None or item.due != old.due:
-            changes["due"] = item.due
         if not changes:
             return
         await self._write(
