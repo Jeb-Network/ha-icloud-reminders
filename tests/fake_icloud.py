@@ -51,6 +51,7 @@ class FakeReminders:
         return list(self.lists_)
 
     def list_reminders(self, list_id, include_completed=False, results_limit=200):
+        list_id = getattr(list_id, "id", list_id)  # real pyicloud takes either
         return SimpleNamespace(
             reminders=[r.model_copy() for r in self.items.values() if r.list_id == list_id]
         )
@@ -60,6 +61,7 @@ class FakeReminders:
         return self.items[reminder_id].model_copy()
 
     def create(self, list_id, title, desc="", due_date=None, all_day=False, time_zone=None, **_):
+        list_id = getattr(list_id, "id", list_id)  # real pyicloud takes either
         rem = Reminder(
             id=f"Reminder/{uuid.uuid4().hex[:6]}", list_id=list_id, title=title, desc=desc,
             due_date=due_date, all_day=all_day, time_zone=time_zone,

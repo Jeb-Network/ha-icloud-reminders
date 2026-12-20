@@ -101,7 +101,13 @@ class ReminderTodoList(CoordinatorEntity[RemindersCoordinator], TodoListEntity):
     async def _write(self, action: str, coro: Any) -> None:
         try:
             await coro
-        except (PyiCloudException, RemindersApiError, RequestException) as err:
+        except (
+            PyiCloudException,
+            RemindersApiError,
+            RequestException,
+            LookupError,  # reminder deleted on a device since the last poll
+            ValueError,  # undecodable title, or an ambiguous list ID
+        ) as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="write_failed",
@@ -119,18 +125,31 @@ class ReminderTodoList(CoordinatorEntity[RemindersCoordinator], TodoListEntity):
         )
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
-        """Rename, tick, untick, change notes or due date."""
+        """Rename, tick, untick, change notes or due date.
+
+        Only the fields that differ from the last poll are sent, so a tick in
+        Home Assistant cannot undo a rename made on a phone a moment earlier.
+        """
         assert item.uid is not None
+        old = next(
+            (it for it in self.todo_items or [] if it.uid == item.uid), None
+        )
+        changes: dict[str, Any] = {}
+        summary = item.summary or ""
+        completed = item.status == TodoItemStatus.COMPLETED
+        if old is None or summary != (old.summary or ""):
+            changes["title"] = summary
+        if old is None or item.description != old.description:
+            changes["description"] = item.description
+        if old is None or completed != (old.status == TodoItemStatus.COMPLETED):
+            changes["completed"] = completed
+        if old is None or item.due != old.due:
+            changes["due"] = item.due
+        if not changes:
+            return
         await self._write(
             "update",
-            self.coordinator.client.async_update(
-                self._list_id,
-                item.uid,
-                title=item.summary or "",
-                description=item.description,
-                completed=item.status == TodoItemStatus.COMPLETED,
-                due=item.due,
-            ),
+            self.coordinator.client.async_update(self._list_id, item.uid, **changes),
         )
 
     async def async_delete_todo_items(self, uids: list[str]) -> None:

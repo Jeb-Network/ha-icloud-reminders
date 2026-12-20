@@ -15,12 +15,13 @@ from typing import Any, TypeVar
 
 from pyicloud import PyiCloudService
 from pyicloud.exceptions import (
+    PyiCloudAPIResponseException,
     PyiCloud2FARequiredException,
     PyiCloud2SARequiredException,
     PyiCloudAuthRequiredException,
     PyiCloudFailedLoginException,
 )
-from pyicloud.services.reminders.client import RemindersAuthError
+from pyicloud.services.reminders.client import RemindersApiError, RemindersAuthError
 from pyicloud.services.reminders.models import Reminder, RemindersList
 
 from homeassistant.core import HomeAssistant
@@ -29,6 +30,24 @@ from homeassistant.util import dt as dt_util
 _LOGGER = logging.getLogger(__name__)
 
 _T = TypeVar("_T")
+
+# HTTP codes with which iCloud says the web session is no longer valid.
+SESSION_EXPIRED_CODES: frozenset[int | str] = frozenset({401, 421, "401", "421"})
+
+
+def is_session_expired(err: BaseException) -> bool:
+    """True when ``err`` is iCloud saying "sign in again" over plain HTTP."""
+    return (
+        isinstance(err, PyiCloudAPIResponseException)
+        and err.code in SESSION_EXPIRED_CODES
+    )
+
+
+class _Unset:
+    """Marker: a field the caller did not change."""
+
+
+UNSET: Any = _Unset()
 
 # Errors meaning "Apple wants you to sign in again" (password or 2FA code).
 AUTH_ERRORS: tuple[type[Exception], ...] = (
@@ -84,6 +103,19 @@ class RemindersClient:
             with_family=False,
         )
 
+    async def async_refresh_session(self) -> None:
+        """Get a new web session from the stored trusted cookie (no code needed).
+
+        Raises one of AUTH_ERRORS when Apple wants the password or a new code.
+        """
+        await self._run(self._refresh_session)
+
+    def _refresh_session(self) -> None:
+        assert self.api is not None
+        self.api.authenticate(force_refresh=True)
+        if self.api.requires_2fa or self.api.requires_2sa:
+            raise PyiCloud2FARequiredException(self._username)
+
     @property
     def requires_2fa(self) -> bool:
         """Apple is waiting for a 6-digit code (two-factor authentication)."""
@@ -130,7 +162,11 @@ class RemindersClient:
 
     def _fetch_lists(self) -> list[RemindersList]:
         assert self.api is not None
-        lists = [lst for lst in self.api.reminders.lists() if not lst.is_group]
+        lists = [
+            lst
+            for lst in self.api.reminders.lists()
+            if not lst.is_group and not lst.deleted
+        ]
         self._lists = {lst.id: lst for lst in lists}
         return lists
 
@@ -156,9 +192,20 @@ class RemindersClient:
         for lst in self._fetch_lists():
             if list_ids and lst.id not in list_ids:
                 continue
-            batch = service.list_reminders(
-                list_id=lst.id, include_completed=True, results_limit=200
-            )
+            try:
+                # Pass the list itself: it carries the zone (private or shared).
+                batch = service.list_reminders(
+                    list_id=lst, include_completed=True, results_limit=200
+                )
+            except AUTH_ERRORS:
+                raise
+            except (RemindersApiError, PyiCloudAPIResponseException) as err:
+                if is_session_expired(err):
+                    raise
+                # One list failing (for example a share revoked mid-poll) must
+                # not take the other lists down: skip it for this poll only.
+                _LOGGER.warning("Could not read list %s: %s", lst.title, err)
+                continue
             result[lst.id] = ReminderListSnapshot(
                 id=lst.id,
                 title=lst.title,
@@ -182,7 +229,7 @@ class RemindersClient:
         due_date, all_day, time_zone = due_to_icloud(due, self._hass.config.time_zone)
         await self._run(
             lambda: self.api.reminders.create(  # type: ignore[union-attr]
-                list_id=list_id,
+                list_id=self._list_context(list_id) or list_id,
                 title=title,
                 desc=description or "",
                 due_date=due_date,
@@ -196,26 +243,32 @@ class RemindersClient:
         list_id: str,
         reminder_id: str,
         *,
-        title: str,
-        description: str | None,
-        completed: bool,
-        due: date | datetime | None,
+        title: Any = UNSET,
+        description: Any = UNSET,
+        completed: Any = UNSET,
+        due: Any = UNSET,
     ) -> None:
-        """Rewrite a reminder (re-read first: iCloud rejects stale versions)."""
-        due_date, all_day, time_zone = due_to_icloud(due, self._hass.config.time_zone)
+        """Change only the fields given; leave everything else as iCloud has it.
+
+        The item Home Assistant sends is built from the last poll, so copying
+        all of it back would undo edits made on a device since then.
+        """
+        if due is not UNSET:
+            due_fields = due_to_icloud(due, self._hass.config.time_zone)
 
         def _update() -> None:
             assert self.api is not None
             service = self.api.reminders
             rem = service.get(reminder_id, list_context=self._list_context(list_id))
-            rem.title = title
-            rem.desc = description or ""
-            if completed != rem.completed:
+            if title is not UNSET:
+                rem.title = title
+            if description is not UNSET:
+                rem.desc = description or ""
+            if completed is not UNSET and completed != rem.completed:
                 rem.completed = completed
                 rem.completed_date = None  # pyicloud stamps "now" when completing
-            rem.due_date = due_date
-            rem.all_day = all_day
-            rem.time_zone = time_zone
+            if due is not UNSET:
+                rem.due_date, rem.all_day, rem.time_zone = due_fields
             service.update(rem)
 
         await self._run(_update)
