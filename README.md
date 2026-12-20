@@ -5,6 +5,15 @@
 [![Validate](https://github.com/DrunkRain/ha-icloud-reminders/actions/workflows/validate.yml/badge.svg)](https://github.com/DrunkRain/ha-icloud-reminders/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+> **This is a fork** of [DrunkRain/ha-icloud-reminders](https://github.com/DrunkRain/ha-icloud-reminders)
+> with fixes that are meant to go back upstream:
+> - writes (tick, edit, delete) work on lists shared *with* the account, not only lists it owns;
+> - a tick or edit from Home Assistant sends only the changed fields, so it cannot undo an edit made on a phone;
+> - an expired iCloud web session is renewed, or Home Assistant asks for a new code, instead of failing until restart;
+> - one failing list no longer makes every list unavailable; deleted lists and reminders are handled.
+>
+> Needs Home Assistant 2026.12 or later (pyicloud 2026.11.1 or later).
+
 Your **Apple Reminders** lists as Home Assistant **to-do lists**, in both directions,
 without a Mac and without Shortcuts. Perfect for a **shared family shopping list**:
 add "milk" on the iPhone, it appears on the wall tablet — tick it on the tablet, it is
