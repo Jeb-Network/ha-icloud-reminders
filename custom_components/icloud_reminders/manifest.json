@@ -8,6 +8,6 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/DrunkRain/ha-icloud-reminders/issues",
   "loggers": ["pyicloud"],
-  "requirements": ["pyicloud>=2.6.5"],
+  "requirements": ["pyicloud>=2026.11.1"],
   "version": "0.1.0"
 }

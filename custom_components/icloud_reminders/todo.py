@@ -124,6 +124,7 @@ class ReminderTodoList(CoordinatorEntity[RemindersCoordinator], TodoListEntity):
         await self._write(
             "update",
             self.coordinator.client.async_update(
+                self._list_id,
                 item.uid,
                 title=item.summary or "",
                 description=item.description,
@@ -134,4 +135,4 @@ class ReminderTodoList(CoordinatorEntity[RemindersCoordinator], TodoListEntity):
 
     async def async_delete_todo_items(self, uids: list[str]) -> None:
         """Delete reminders."""
-        await self._write("delete", self.coordinator.client.async_delete(uids))
+        await self._write("delete", self.coordinator.client.async_delete(self._list_id, uids))

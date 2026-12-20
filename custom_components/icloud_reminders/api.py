@@ -62,6 +62,10 @@ class RemindersClient:
         self._cookie_dir = cookie_dir
         self._lock = asyncio.Lock()
         self.api: PyiCloudService | None = None
+        # Lists seen at the last read, kept so writes can tell pyicloud which
+        # zone a reminder lives in (lists shared *with* the account are in a
+        # shared zone, and a lookup without that context finds nothing).
+        self._lists: dict[str, RemindersList] = {}
 
     async def _run(self, func: Callable[..., _T], *args: Any) -> _T:
         async with self._lock:
@@ -126,7 +130,15 @@ class RemindersClient:
 
     def _fetch_lists(self) -> list[RemindersList]:
         assert self.api is not None
-        return [lst for lst in self.api.reminders.lists() if not lst.is_group]
+        lists = [lst for lst in self.api.reminders.lists() if not lst.is_group]
+        self._lists = {lst.id: lst for lst in lists}
+        return lists
+
+    def _list_context(self, list_id: str) -> RemindersList | None:
+        """The list a reminder belongs to, with its zone (re-read if unknown)."""
+        if list_id not in self._lists:
+            self._fetch_lists()
+        return self._lists.get(list_id)
 
     async def async_snapshot(
         self, list_ids: list[str] | None, completed_days: int
@@ -181,6 +193,7 @@ class RemindersClient:
 
     async def async_update(
         self,
+        list_id: str,
         reminder_id: str,
         *,
         title: str,
@@ -194,7 +207,7 @@ class RemindersClient:
         def _update() -> None:
             assert self.api is not None
             service = self.api.reminders
-            rem = service.get(reminder_id)
+            rem = service.get(reminder_id, list_context=self._list_context(list_id))
             rem.title = title
             rem.desc = description or ""
             if completed != rem.completed:
@@ -207,14 +220,15 @@ class RemindersClient:
 
         await self._run(_update)
 
-    async def async_delete(self, reminder_ids: list[str]) -> None:
+    async def async_delete(self, list_id: str, reminder_ids: list[str]) -> None:
         """Delete reminders (moved to Recently Deleted by Apple)."""
 
         def _delete() -> None:
             assert self.api is not None
             service = self.api.reminders
+            context = self._list_context(list_id)
             for rid in reminder_ids:
-                service.delete(service.get(rid))
+                service.delete(service.get(rid, list_context=context))
 
         await self._run(_delete)
 

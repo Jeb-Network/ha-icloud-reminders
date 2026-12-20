@@ -55,7 +55,8 @@ class FakeReminders:
             reminders=[r.model_copy() for r in self.items.values() if r.list_id == list_id]
         )
 
-    def get(self, reminder_id):
+    def get(self, reminder_id, *, list_context=None):
+        self.calls.append(("get", list_context.id if list_context else None))
         return self.items[reminder_id].model_copy()
 
     def create(self, list_id, title, desc="", due_date=None, all_day=False, time_zone=None, **_):
