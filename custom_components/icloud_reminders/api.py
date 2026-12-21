@@ -123,19 +123,34 @@ class RemindersClient:
         )
 
     async def async_refresh_session(self) -> None:
-        """Get a new web session from the stored trusted cookie (no code needed).
+        """Get a new web session from the saved trusted session (no code needed).
 
-        Raises one of AUTH_ERRORS when Apple wants the password or a new code.
+        Apple's web session lasts about an hour. When it runs out, CloudKit
+        answers 401. Build a fresh ``PyiCloudService`` from the cookie folder,
+        the same way a reload does: pyicloud first checks the saved session
+        token, then logs in with the token and the trust token. This is the
+        same path a reload of the integration takes.
+
+        Raises one of AUTH_ERRORS only when Apple really wants the password
+        or a new code.
         """
         await self._run(self._refresh_session)
 
     def _refresh_session(self) -> None:
-        assert self.api is not None
-        self.api.authenticate(force_refresh=True)
-        if self.api.requires_2fa or self.api.requires_2sa:
-            # Apple wants a new code. This exception takes only the Apple ID
+        _LOGGER.info("iCloud web session expired: renewing it from the saved session")
+        api = self._login()
+        if api.requires_2fa or api.requires_2sa:
+            _LOGGER.warning(
+                "Apple did not accept the saved session: a new code is needed"
+            )
+            # This exception takes only the Apple ID
             # (PyiCloud2FARequiredException also needs a response object).
             raise PyiCloud2SARequiredException(self._username)
+        # Fresh service objects: the old ``reminders`` service keeps the old
+        # session state, so a retry through it can fail again.
+        self.api = api
+        self._lists = {}
+        _LOGGER.info("iCloud web session renewed without a new code")
 
     @property
     def requires_2fa(self) -> bool:

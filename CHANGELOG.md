@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Renew the web session from the saved trusted session when iCloud answers
+  401 (CloudKit). Apple's web session lasts about an hour; before this change
+  that expiry went straight to "sign in again with a new code". A new code is
+  asked for only when Apple refuses the saved session, or when a renewed
+  session is refused three polls in a row. Each step is logged.
+
 ## 0.1.0 — 2026-09-11
 
 First release.

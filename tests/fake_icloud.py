@@ -85,12 +85,17 @@ class FakeAccount:
     # shared across instances, like cookies on disk
     trusted = False
     reminders_error: Exception | None = None
+    # A new login (as a renewal does) clears reminders_error: the web session
+    # ran out, and the saved trusted session gets a working one.
+    clear_error_on_login = False
     store: FakeReminders | None = None
 
     def __init__(self, apple_id, password=None, cookie_directory=None, **_):
         if password != GOOD_PASSWORD:
             raise PyiCloudFailedLoginException("Invalid email/password combination.")
         self.apple_id = apple_id
+        if FakeAccount.clear_error_on_login:
+            FakeAccount.reminders_error = None
         self.requires_2sa = False
         if FakeAccount.store is None:
             FakeAccount.store = FakeReminders()
@@ -119,4 +124,5 @@ class FakeAccount:
 def reset() -> None:
     FakeAccount.trusted = False
     FakeAccount.reminders_error = None
+    FakeAccount.clear_error_on_login = False
     FakeAccount.store = None
