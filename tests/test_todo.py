@@ -115,9 +115,38 @@ def test_due_conversions() -> None:
     assert due_to_icloud(None, "Europe/Zurich") == (None, False, None)
 
 
+async def test_web_session_expiry_renews_without_code(
+    hass: HomeAssistant, loaded, config_entry
+) -> None:
+    """The hourly web session runs out (CloudKit 401): renew, no reauth."""
+    loaded.reminders_error = RemindersAuthError("HTTP 401: unauthorized")
+    loaded.clear_error_on_login = True
+    await config_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.courses").state != "unavailable"
+    assert hass.config_entries.flow.async_progress_by_handler("icloud_reminders") == []
+
+
+async def test_renewal_refused_asks_for_code(
+    hass: HomeAssistant, loaded, config_entry
+) -> None:
+    """Apple no longer trusts the saved session: reauth on the first poll."""
+    loaded.reminders_error = RemindersAuthError("HTTP 401: unauthorized")
+    loaded.trusted = False
+    await config_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.courses").state == "unavailable"
+    flows = hass.config_entries.flow.async_progress_by_handler("icloud_reminders")
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+
+
 async def test_session_lost_while_running(hass: HomeAssistant, loaded, config_entry) -> None:
-    """Apple revokes the session later: entities go unavailable, reauth starts."""
+    """Renewed sessions keep being refused: reauth after three polls in a row."""
     loaded.reminders_error = RemindersAuthError("401 Unauthorized")
+    for _ in range(2):
+        await config_entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.config_entries.flow.async_progress_by_handler("icloud_reminders") == []
     await config_entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert hass.states.get("todo.courses").state == "unavailable"
